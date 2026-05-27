@@ -1,20 +1,24 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { BadGatewayException, Injectable, NotFoundException } from '@nestjs/common';
+import {v4 as uuid} from 'uuid'
+import { Car } from './car.interface';
+import { CreateCarDto, UpdateCarDto } from './dto';
+
 
 @Injectable()
 export class CarsService {
-     private cars= [
+     private cars: Car[]= [
     {
-      id:1,
+      id: uuid(),
       brand: 'Toyota',
       model:'Corolla',
     },
     {
-      id:2,
+      id:uuid(),
       brand: 'Honda',
       model:'Civic',
     },
     {
-      id:3,
+      id:uuid(),
       brand: 'Jeep',
       model:'Cherokee',
     },
@@ -23,10 +27,39 @@ export class CarsService {
   findAll(){
     return this.cars;
   }
-  findOnebyId(id: number){
+  findOnebyId(id: string){
     const car = this.cars.find( car => car.id === id);
     if(!car) throw new NotFoundException(`Car with id '${id}' not found`);
     return car;
   }
+  create(createCarDto: CreateCarDto){
+    const car:Car = {
+      id: uuid() ,
+      ...createCarDto
+        }
+        this.cars.push( car );
+    return car; 
+  }
 
+  update(id: string, updateCarDto: UpdateCarDto){ 
+
+    let carDB = this.findOnebyId(id);
+
+    if(updateCarDto.id && updateCarDto.id !== id)
+      throw new BadGatewayException(`Car id is not valid inside body`);
+
+    this.cars = this.cars.map(car=>{
+      if (car.id === id){ 
+        carDB = {...carDB,...updateCarDto, id,}
+        return carDB;
+      }
+      return car
+    })
+    return carDB;
+  }
+
+  delete(id :string){
+    const car = this.findOnebyId(id); 
+    this.cars = this.cars.filter( car => car.id !== id); 
+  }
 }
